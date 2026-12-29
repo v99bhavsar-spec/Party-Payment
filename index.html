@@ -1,0 +1,325 @@
+<!doctype html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Payment">
+<title>Party Payment Reminder</title>
+<meta name="claude:search" content="Party payment reminder app for a shop. Save party name, contact number, amount, date and time, then call the party or add a calendar reminder. Mark payments as done.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="theme-color" content="#1e4fa8">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#f3f5f8;--card:#fff;--fg:#17202e;--mut:#5d6879;--line:#d5dbe4;--acc:#1e4fa8;--on:#fff;--bad:#b3261e;--ok:#1d7a46}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10141b;--card:#1a202a;--fg:#e8ecf3;--mut:#9aa5b6;--line:#2f3847;--acc:#8ab0ff;--on:#0c1220;--bad:#ff8a80;--ok:#6fd39a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10141b;--card:#1a202a;--fg:#e8ecf3;--mut:#9aa5b6;--line:#2f3847;--acc:#8ab0ff;--on:#0c1220;--bad:#ff8a80;--ok:#6fd39a;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding-block:20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:14px}
+h1{margin:0;font-size:22px}h2{margin:8px 0 0;font-size:15px;color:var(--mut)}
+form,.item,.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:10px;min-width:0}
+label{display:grid;gap:4px;font-size:13px;color:var(--mut);min-width:0}
+input,select{font:inherit;font-size:16px;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);min-width:0;width:100%;box-sizing:border-box}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button,a.b{font:inherit;font-size:14px;padding:9px 12px;border-radius:8px;border:1px solid var(--acc);background:none;color:var(--acc);text-decoration:none;cursor:pointer;text-align:center}
+.p{background:var(--acc)!important;color:var(--on)!important}
+.big{font-size:17px;font-weight:700;padding:14px 16px;width:100%;box-sizing:border-box}
+.bigcall{font-size:17px;font-weight:700;padding:13px 18px;flex:1 1 100%}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.top{display:flex;justify-content:space-between;gap:10px;font-weight:600;overflow-wrap:anywhere}
+.amt{white-space:nowrap;font-variant-numeric:tabular-nums}
+.sub{color:var(--mut);font-size:13px}.late{color:var(--bad);font-weight:600}.done{color:var(--ok)}
+#list{display:grid;gap:10px}
+.panel{border:2px solid var(--acc)}
+.panel h2{margin:0;color:var(--fg);font-size:17px}
+#nstatus{font-weight:700;font-size:15px}
+#nstatus.ok{color:var(--ok)}#nstatus.bad{color:var(--bad)}
+.banner{border:2px solid var(--ok);background:var(--card);border-radius:10px;padding:14px;display:grid;gap:10px;font-weight:600}
+.banner.call{border-color:var(--acc)}
+details{font-size:14px}summary{font-weight:700;cursor:pointer;padding:4px 0}
+details ol{margin:8px 0;padding-left:22px;display:grid;gap:6px}
+.ver{text-align:center}
+</style>
+<style>body{margin:0}[hidden]{display:none!important}</style></head><body>
+<main>
+<h1>Party Payment Reminder</h1>
+<section class="panel" id="npanel">
+<h2>🔔 Notification — Call button ke saath</h2>
+<div id="nstatus" role="status">Notification check ho raha hai…</div>
+<button type="button" class="p big" id="notifBtn">🔔 Notification ON karo</button>
+<button type="button" class="big" id="testBtn">Test notification bhejo</button>
+<div class="sub">Payment ka time aane par notification aayega — party ka naam, amount, number aur <b>📞 Call karein</b> button ke saath. Har party ki alag notification aayegi, usi party ke number par call lagega.</div>
+<div class="sub"><b>Sach baat:</b> App poori tarah band ho to web app khud notification nahi bhej sakta. <b>Pakka lock-screen reminder Calendar wala hai</b> — party save karke “Calendar me add karo” dabao. Notification wala Call button tab milega jab app khula ya background me ho. Android par notification me hi Call button aata hai; iPhone par notification tap karo, app me bada Call button khul jayega.</div>
+<details>
+<summary>📱 iPhone par setup (pehli baar, step by step)</summary>
+<ol>
+<li>Is page ko <b>Safari</b> me kholo.</li>
+<li>Neeche <b>Share</b> button (upar teer wala) dabao.</li>
+<li><b>Add to Home Screen</b> chuno, phir <b>Add</b> dabao.</li>
+<li>Ab hamesha <b>home screen wale icon</b> se hi app kholo.</li>
+<li>App me upar <b>“Notification ON karo”</b> dabao aur Allow karo.</li>
+<li><b>“Test notification bhejo”</b> dabakar check karo.</li>
+</ol>
+<div class="sub">⚠️ Database sirf isi mobile par hai — koi cloud nahi. iPhone par Safari me save kiya data aur home-screen app ka data <b>alag-alag</b> ho sakta hai, isliye hamesha home-screen icon se hi kholo aur wahi data rakho. Neeche Backup button se kabhi-kabhi backup file save kar lo, taaki phone/browser saaf ho jaye to data wapas aa jaye.</div>
+</details>
+</section>
+<div class="banner call" id="callBanner" hidden>
+<div id="callBannerText"></div>
+<a class="b p big" id="callBannerBtn" href="#">📞 Call karein</a>
+<button type="button" id="callBannerClose">Band karo</button>
+</div>
+<form id="f">
+<label>Type<select id="type"><option value="dena">Mujhe payment karna hai</option><option value="lena">Party se payment lena hai</option></select></label>
+<label>Party ka naam<input id="name" required></label>
+<label>Contact number<input id="phone" type="tel" inputmode="numeric" required></label>
+<label>Payment amount (₹)<input id="amt" type="number" min="1" step="any" required></label>
+<div class="two"><label>Tarikh<input id="date" type="date" required></label><label>Time<input id="time" type="time" required></label></div>
+<label>Reminder repeat<select id="repeat"><option value="none">Ek baar (repeat nahi)</option><option value="daily">Har roj</option><option value="weekly">Har hafte (weekly)</option><option value="monthly">Har mahine (monthly)</option></select></label>
+<div class="row"><button class="p" id="save">Save karein</button><button type="button" id="cancel" hidden>Cancel</button></div>
+<div id="msg" class="sub" role="status"></div>
+</form>
+<div class="banner" id="calBanner" hidden>
+<div id="calBannerText"></div>
+<button type="button" class="p big" id="calBannerBtn">📅 Calendar me add karo (lock-screen reminder)</button>
+<div class="sub">Ye dabane se ek calendar file banegi — use kholkar Add/Save karo. Phir app band ho tab bhi lock screen par reminder aayega.</div>
+<button type="button" id="calBannerClose">Baad me</button>
+</div>
+<div id="list"><div class="sub">Payments load ho rahe hain…</div></div>
+<section class="panel">
+<h2>💾 Backup (data sirf isi mobile par hai)</h2>
+<div class="sub">Backup file save karke rakh lo. Phone badle ya browser saaf ho jaye to Restore se saari party wapas aa jayegi.</div>
+<button type="button" class="big" id="backupBtn">⬇️ Backup download karo</button>
+<button type="button" class="big" id="restoreBtn">⬆️ Backup file se Restore karo</button>
+<input type="file" id="restoreFile" accept=".json,application/json" hidden>
+<div id="bmsg" class="sub" role="status"></div>
+</section>
+<div class="sub ver">Party Payment Reminder · v3 (notification + Call button + repeat reminder) · Shri Krishna NX and Beauty Palace</div>
+</main>
+<script>
+const SHOP="Shri Krishna NX and Beauty Palace",$=id=>document.getElementById(id),F=["type","name","phone","amt","date","time","repeat"];
+let items={},edit=null,ready=false,swReg=null,lastSaved=null,lastSavedId=null;
+let notified={};try{notified=JSON.parse(localStorage.getItem("payNotified"))||{}}catch(e){notified={}}
+const saveNotified=()=>{try{localStorage.setItem("payNotified",JSON.stringify(notified))}catch(e){}};
+const due=p=>new Date(p.date+"T"+p.time);
+const dueKey=p=>p.date+"|"+p.time+"|"+p.phone;
+const REP={daily:"Har roj",weekly:"Har hafte (weekly)",monthly:"Har mahine (monthly)"};
+const repOf=p=>(p&&REP[p.repeat])?p.repeat:"none";
+const repLabel=p=>REP[repOf(p)]?("🔁 "+REP[repOf(p)]):"";
+function advanceDate(d,rep,anchorDay){
+ const x=new Date(d);
+ if(rep==="daily")x.setDate(x.getDate()+1);
+ else if(rep==="weekly")x.setDate(x.getDate()+7);
+ else if(rep==="monthly"){
+  const day=anchorDay||x.getDate();
+  x.setDate(1);x.setMonth(x.getMonth()+1);
+  const last=new Date(x.getFullYear(),x.getMonth()+1,0).getDate();
+  x.setDate(Math.min(day,last));
+ }
+ return x;
+}
+function nextDueDate(p){
+ const rep=repOf(p),anchor=p.anchorDay||due(p).getDate(),now=new Date();
+ let d=due(p);
+ do{d=advanceDate(d,rep,anchor)}while(d<=now);
+ return d;
+}
+const fmtDate=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const nice=p=>due(p).toLocaleString("en-IN",{day:"2-digit",month:"short",year:"numeric",hour:"numeric",minute:"2-digit"});
+const rs=n=>"₹"+Number(n).toLocaleString("en-IN");
+const text=p=>`Party: ${p.name}\nContact: ${p.phone}\nPayment: ${rs(p.amt)}\nTime: ${nice(p)}${repLabel(p)?"\nRepeat: "+repLabel(p):""}\nCall karein: ${p.phone}\n\n${SHOP}`;
+const tel=p=>"tel:"+String(p.phone||p).replace(/[^\d+]/g,"");
+const appUrl=()=>location.href.split("?")[0].split("#")[0];
+function showCallBanner(phone,name){
+ const b=$("callBanner");if(!phone)return;
+ $("callBannerText").textContent="📞 "+(name?name+" — ":"")+phone+" ko call karna hai?";
+ const a=$("callBannerBtn");a.href=tel(phone);a.textContent="📞 Call karein: "+phone;
+ b.hidden=false;try{b.scrollIntoView({block:"start"})}catch(e){}
+}
+$("callBannerClose").onclick=()=>{$("callBanner").hidden=true};
+function speak(p){
+ if(!window.speechSynthesis){$("msg").textContent="Is browser me awaaz nahi chalti. Chrome ya Edge me kholein.";return}
+ const t=p.type==="dena"
+ ?`नमस्ते ${p.name} जी। श्री कृष्णा एन एक्स एंड ब्यूटी पैलेस से बोल रहे हैं। आपका ${p.amt} रुपये का पेमेंट हम ${nice(p)} को करेंगे। धन्यवाद।`
+ :`नमस्ते ${p.name} जी। श्री कृष्णा एन एक्स एंड ब्यूटी पैलेस से बोल रहे हैं। आपका ${p.amt} रुपये का पेमेंट बाकी है। कृपया समय पर भुगतान करें। धन्यवाद।`;
+ speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="hi-IN";u.rate=.9;speechSynthesis.speak(u)}
+function cal(p,id){
+ const d=(p.date+"T"+p.time).replace(/[-:]/g,"")+"00",esc=t=>t.replace(/\\/g,"\\\\").replace(/[,;]/g,"\\$&").replace(/\n/g,"\\n");
+ const uid="pay-"+(id||p.phone.replace(/\D/g,""))+"-"+p.phone.replace(/\D/g,"")+"@sknx";
+ const v=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//SKNX//Payment//EN","BEGIN:VEVENT","UID:"+uid,"DTSTAMP:"+new Date().toISOString().replace(/[-:]|\.\d{3}/g,""),"DTSTART:"+d,...(repOf(p)!=="none"?["RRULE:FREQ="+repOf(p).toUpperCase()]:[]),"DURATION:PT15M","SUMMARY:"+esc(`Payment: ${p.name} ${rs(p.amt)} - Call ${p.phone}`),"DESCRIPTION:"+esc(text(p)),"BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:Payment","TRIGGER:PT0S","END:VALARM","END:VEVENT","END:VCALENDAR",""].join("\r\n");
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([v],{type:"text/calendar"}));a.download="payment-reminder.ics";a.click()}
+function el(tag,cls,t){const e=document.createElement(tag);if(cls)e.className=cls;if(t!==undefined)e.textContent=t;return e}
+function btn(t,fn,cls){const b=el("button",cls,t);b.type="button";b.onclick=()=>fn(b);return b}
+function link(t,href,cls){const a=el("a","b "+(cls||""),t);a.href=href;a.target="_blank";a.rel="noopener";return a}
+function notifStatus(extra){
+ const s=$("nstatus");
+ if(!("Notification" in window)){s.textContent="✕ Is browser me notification nahi chalega. iPhone par pehle Add to Home Screen karke home-screen icon se kholo, phir yahi button dabao.";s.className="bad";return false}
+ if(Notification.permission==="granted"){s.textContent="✓ Notification ON hai — time aane par Call button wala notification aayega."+(extra?" "+extra:"");s.className="ok";return true}
+ if(Notification.permission==="denied"){s.textContent="✕ Permission nahi mili. Phone Settings me is app ki Notification ON karo, phir wapas aakar Test dabao.";s.className="bad";return false}
+ s.textContent="Notification abhi ON nahi hai — upar wala bada button dabao.";s.className="";return false;
+}
+async function showNotif(title,opts){
+ if(!("Notification" in window)||Notification.permission!=="granted")return false;
+ try{
+  if(swReg&&swReg.showNotification){await swReg.showNotification(title,opts);return true}
+  const n=new Notification(title,opts);
+  n.onclick=()=>{try{window.focus()}catch(e){} if(opts.data&&opts.data.phone)showCallBanner(opts.data.phone,opts.data.name); n.close&&n.close()};
+  return true;
+ }catch(e){
+  try{const o={...opts};delete o.actions;delete o.requireInteraction;const n=new Notification(title,o);
+   n.onclick=()=>{try{window.focus()}catch(e2){} if(opts.data&&opts.data.phone)showCallBanner(opts.data.phone,opts.data.name); n.close&&n.close()};
+   return true}catch(e2){return false}
+ }
+}
+function notifOpts(id,p){
+ return{
+  body:(p.type==="dena"?"Dena hai":"Lena hai")+" · "+rs(p.amt)+"\n📞 "+p.phone+"\n🕐 "+nice(p)+(repLabel(p)?"\n"+repLabel(p):""),
+  tag:"pay-"+id,icon:"icon-192.png",badge:"icon-192.png",requireInteraction:true,
+  actions:[{action:"call",title:"📞 Call karein"},{action:"open",title:"App kholein"}],
+  data:{phone:p.phone,name:p.name,url:appUrl(),id:id}
+ };
+}
+async function checkDue(){
+ if(!ready||!("Notification" in window)||Notification.permission!=="granted")return;
+ const now=new Date();
+ const rows=Object.entries(items).sort((a,b)=>due(a[1])-due(b[1]));
+ for(const [id,p] of rows){
+  if(p.paid||due(p)>now)continue;
+  if(notified[id]===dueKey(p))continue;
+  const ok=await showNotif("💰 "+p.name+" — "+rs(p.amt),notifOpts(id,p));
+  if(ok){notified[id]=dueKey(p);saveNotified()}
+ }
+}
+$("notifBtn").onclick=async()=>{
+ if(!("Notification" in window)){notifStatus();return}
+ try{await Notification.requestPermission()}catch(e){}
+ if(notifStatus())checkDue();
+};
+$("testBtn").onclick=async()=>{
+ if(!("Notification" in window)){notifStatus();return}
+ if(Notification.permission==="default"){try{await Notification.requestPermission()}catch(e){}}
+ if(!notifStatus())return;
+ const rows=Object.entries(items).filter(([,p])=>!p.paid).sort((a,b)=>due(a[1])-due(b[1]));
+ const now=new Date(),pad=n=>String(n).padStart(2,"0");
+ const p=rows.length?rows[0][1]:{type:"lena",name:"Test Party",phone:"9404188666",amt:1000,
+  date:now.getFullYear()+"-"+pad(now.getMonth()+1)+"-"+pad(now.getDate()),time:pad(now.getHours())+":"+pad(now.getMinutes())};
+ const ok=await showNotif("🔔 Test: "+p.name+" — "+rs(p.amt),notifOpts("test",p));
+ notifStatus(ok?"✓ Test notification bhej diya — upar dekho, Call button ke saath aaya hoga.":"✕ Test nahi gaya, dobara try karo.");
+};
+function render(){
+ if(!ready)return;
+ const L=$("list");L.textContent="";
+ const all=Object.entries(items).sort((a,b)=>due(a[1])-due(b[1]));
+ if(!all.length){L.append(el("div","sub","Abhi koi payment nahi hai. Upar pehli party add karein."));return}
+ const now=new Date();
+ const g=[["Time ho gaya",p=>!p.paid&&due(p)<=now],["Aane wale",p=>!p.paid&&due(p)>now],["Ho gaya",p=>p.paid]];
+ for(const [h,test] of g){const rows=all.filter(([,p])=>test(p));if(!rows.length)continue;
+  L.append(el("h2","",h+" ("+rows.length+")"));
+  for(const [id,p] of rows){const c=el("div","item"),t=el("div","top");t.append(el("span","",p.name),el("span","amt",rs(p.amt)));
+   const late=!p.paid&&due(p)<=now;
+   c.append(t,el("div","sub",(p.type==="dena"?"Dena hai":"Lena hai")+" · "+p.phone+(repLabel(p)?" · "+repLabel(p):"")),el("div",late?"late":p.paid?"done":"sub",nice(p)+(repLabel(p)?" · "+repLabel(p):"")));
+   const r=el("div","row");
+   if(!p.paid){const k=link("📞 Call karein: "+p.phone,tel(p),"p bigcall");k.target="_self";r.append(k,
+    btn("📅 Calendar reminder (lock screen)",()=>cal(p,id)),
+    btn("Message sunayein",()=>speak(p)))}
+   r.append(btn("Number copy",x=>navigator.clipboard.writeText(p.phone).then(()=>x.textContent="Copied",()=>x.textContent=p.phone)),
+    btn(p.paid?"Wapas pending":"Payment ho gaya",async()=>{
+      if(p.paid){
+        delete notified[id];saveNotified();
+        if(await put(id,{...p,paid:false}))checkDue();
+        return;
+      }
+      const rep=repOf(p);
+      if(rep==="none"){
+        if(await put(id,{...p,paid:true}))$("msg").textContent="Payment ho gaya ✓ "+p.name+" "+rs(p.amt);
+        return;
+      }
+      const np={...p,paid:false,repeat:rep,date:fmtDate(nextDueDate(p))};
+      if(rep==="monthly")np.anchorDay=p.anchorDay||due(p).getDate();
+      delete notified[id];saveNotified();
+      if(await put(id,np)){
+        $("msg").textContent="Payment ho gaya ✓ Agla reminder: "+nice(np)+" ("+REP[rep]+")";
+        lastSaved=np;lastSavedId=id;
+        $("calBannerText").textContent="✓ "+np.name+" ka payment ho gaya. Agla reminder "+nice(np)+" ("+REP[rep]+") set ho gaya hai. Lock screen par bhi chahiye to Calendar me add karo:";
+        $("calBanner").hidden=false;
+      }
+    }),
+    btn("Edit",()=>{edit=id;F.forEach(k=>$(k).value=k==="repeat"?repOf(p):p[k]);$("save").textContent="Update karein";$("cancel").hidden=false;$("f").scrollIntoView()}),
+    btn("Delete",async b=>{if(b.dataset.s){delete notified[id];saveNotified();await put(id,null)}else{b.dataset.s=1;b.textContent="Pakka delete?"}}));
+   c.append(r);L.append(c)}
+ }
+}
+async function put(id,p){
+ try{
+  p?items[id]=p:delete items[id];
+  localStorage.setItem("pay",JSON.stringify(items));
+  $("msg").textContent="";render();return true;
+ }catch(e){$("msg").textContent="✕ Save nahi hua. Phone me jagah check karke dobara try karein.";return false}
+}
+function reset(){edit=null;$("f").reset();$("save").textContent="Save karein";$("cancel").hidden=true}
+$("cancel").onclick=reset;
+$("f").onsubmit=async e=>{e.preventDefault();
+ if(!ready){$("msg").textContent="Ek second, data load ho raha hai.";return}
+ const wasEdit=edit,old=wasEdit?items[wasEdit]:null;
+ const p={paid:old?old.paid:false};F.forEach(k=>p[k]=$(k).value.trim());
+ p.repeat=repOf(p);
+ if(p.repeat==="monthly")p.anchorDay=Number(p.date.slice(8,10))||undefined;
+ if(p.phone.replace(/\D/g,"").length<10){$("msg").textContent="Contact number kam se kam 10 digit ka likhein.";return}
+ $("save").disabled=true;
+ const id=wasEdit||"p"+Date.now();
+ if(await put(id,p)){
+  if(old&&(old.date!==p.date||old.time!==p.time||old.phone!==p.phone||repOf(old)!==p.repeat)){delete notified[id];saveNotified()}
+  reset();
+  lastSaved=p;lastSavedId=id;
+  $("msg").textContent="✓ Save ho gaya — "+p.name+" "+rs(p.amt);
+  $("calBannerText").textContent="✓ "+p.name+" ("+rs(p.amt)+") save ho gaya. App band ho tab bhi lock screen par reminder chahiye to Calendar me add karo:";
+  $("calBanner").hidden=false;
+  checkDue();
+ }
+ $("save").disabled=false;
+};
+$("calBannerBtn").onclick=()=>{if(lastSaved)cal(lastSaved,lastSavedId)};
+$("calBannerClose").onclick=()=>{$("calBanner").hidden=true};
+$("backupBtn").onclick=()=>{
+ const data={app:"party-payment-reminder",version:3,exportedAt:new Date().toISOString(),items:items};
+ const a=document.createElement("a");
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
+ a.download="party-payment-backup-"+new Date().toISOString().slice(0,10)+".json";a.click();
+ $("bmsg").textContent="✓ Backup file download ho gayi ("+Object.keys(items).length+" party). Use Files me sambhal kar rakho.";
+};
+$("restoreBtn").onclick=()=>$("restoreFile").click();
+$("restoreFile").onchange=async e=>{
+ const file=e.target.files&&e.target.files[0];e.target.value="";
+ if(!file)return;
+ try{
+  const data=JSON.parse(await file.text());
+  const src=data&&data.items?data.items:data;
+  if(!src||typeof src!=="object"||Array.isArray(src))throw new Error("bad");
+  const clean={};
+  for(const [id,p] of Object.entries(src)){
+   if(p&&p.name&&p.phone&&p.amt&&p.date&&p.time)
+    clean[id]={type:p.type==="dena"?"dena":"lena",name:String(p.name),phone:String(p.phone),amt:p.amt,date:p.date,time:p.time,paid:!!p.paid,repeat:repOf(p)};
+    if(clean[id].repeat==="monthly"&&Number(p.anchorDay))clean[id].anchorDay=Number(p.anchorDay);
+  }
+  if(!Object.keys(clean).length)throw new Error("empty");
+  if(Object.keys(items).length&&!confirm("Restore karne se abhi ki list backup wali list se badal jayegi. Pakka?")){$("bmsg").textContent="Restore cancel kar diya — data jaisa tha waisa hai.";return}
+  items=clean;notified={};saveNotified();
+  localStorage.setItem("pay",JSON.stringify(items));
+  render();checkDue();
+  $("bmsg").textContent="✓ Restore ho gaya — "+Object.keys(clean).length+" party wapas aa gayi.";
+ }catch(err){$("bmsg").textContent="✕ Ye backup file sahi nahi lagi. Wahi file chuno jo Backup download se bani thi."}
+};
+(function local(){
+ try{items=JSON.parse(localStorage.getItem("pay"))||{}}catch(e){items={}}
+ ready=true;
+ $("msg").textContent="Data sirf isi phone me save hota hai — database mobile par hi hai, cloud par nahi.";
+ render();notifStatus();
+ const q=new URLSearchParams(location.search),call=q.get("call");
+ if(call)showCallBanner(call,q.get("name")||"");
+ checkDue();
+})();
+if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
+ navigator.serviceWorker.register("sw.js").then(r=>{swReg=r;checkDue()}).catch(()=>{});
+ if(navigator.serviceWorker.addEventListener)navigator.serviceWorker.addEventListener("message",e=>{
+  if(e.data&&e.data.type==="call")showCallBanner(e.data.phone,e.data.name);
+ });
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){render();notifStatus();checkDue()}});
+setInterval(()=>{render();checkDue()},20000);
+</script>
+</body></html>
