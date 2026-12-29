@@ -35,6 +35,14 @@ button,a.b{font:inherit;font-size:14px;padding:9px 12px;border-radius:8px;border
 details{font-size:14px}summary{font-weight:700;cursor:pointer;padding:4px 0}
 details ol{margin:8px 0;padding-left:22px;display:grid;gap:6px}
 .ver{text-align:center}
+.item.lena{border:2px solid #1e6fd9;background:linear-gradient(180deg,rgba(30,111,217,.10),transparent 55%),var(--card)}
+.item.dena{border:2px solid #1d9e57;background:linear-gradient(180deg,rgba(29,158,87,.12),transparent 55%),var(--card)}
+.tag{display:inline-block;padding:2px 10px;border-radius:99px;color:#fff;font-size:12px;font-weight:700}
+.tag.lena{background:#1e6fd9}.tag.dena{background:#1d9e57}
+#summary{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sum{border-radius:10px;padding:12px;color:#fff;font-weight:700}
+.sum.lena{background:#1e6fd9}.sum.dena{background:#1d9e57}
+.sum .big2{font-size:20px}
 </style>
 <style>body{margin:0}[hidden]{display:none!important}</style></head><body>
 <main>
@@ -71,9 +79,10 @@ details ol{margin:8px 0;padding-left:22px;display:grid;gap:6px}
 <label>Party ka naam<input id="name" required></label>
 <label>Contact number<input id="phone" type="tel" inputmode="numeric" required></label>
 <label>Payment amount (₹)<input id="amt" type="number" min="1" step="any" required></label>
+<div class="two"><label>Party par total kitna baki hai (₹)<input id="total" type="number" min="0" step="any" placeholder="Jaise 50000"></label><label>Kitne ka wada kiya hai (₹)<input id="promise" type="number" min="0" step="any" placeholder="Jaise 5000"></label></div>
 <label>Narration / Note (kuch likhna ho to yahan likho)<textarea id="note" rows="2" placeholder="Jaise: 15 din ka udhaar, cheque number, bill number..."></textarea></label>
 <div class="two"><label>Tarikh<input id="date" type="date" required></label><label>Time<input id="time" type="time" required></label></div>
-<label>Reminder repeat<select id="repeat"><option value="none">Ek baar (repeat nahi)</option><option value="daily">Har roj</option><option value="weekly">Har hafte (weekly)</option><option value="monthly">Har mahine (monthly)</option></select></label>
+<label>Reminder repeat<select id="repeat"><option value="none">Ek baar (repeat nahi)</option><option value="daily">Har roj</option><option value="weekly">Har hafte (weekly)</option><option value="15days">Har 15 din</option><option value="monthly">Har mahine (monthly)</option></select></label>
 <div class="row"><button class="p" id="save">Save karein</button><button type="button" id="cancel" hidden>Cancel</button></div>
 <div id="msg" class="sub" role="status"></div>
 </form>
@@ -83,6 +92,7 @@ details ol{margin:8px 0;padding-left:22px;display:grid;gap:6px}
 <div class="sub">Ye dabane se ek calendar file banegi — use kholkar Add/Save karo. Phir app band ho tab bhi lock screen par reminder aayega.</div>
 <button type="button" id="calBannerClose">Baad me</button>
 </div>
+<div id="summary"></div>
 <div id="list"><div class="sub">Payments load ho rahe hain…</div></div>
 <section class="panel">
 <h2>💾 Backup (data sirf isi mobile par hai)</h2>
@@ -92,22 +102,23 @@ details ol{margin:8px 0;padding-left:22px;display:grid;gap:6px}
 <input type="file" id="restoreFile" accept=".json,application/json" hidden>
 <div id="bmsg" class="sub" role="status"></div>
 </section>
-<div class="sub ver">Party Payment Reminder · v5 (phone book + WhatsApp message + narration/note + notification + Call button + repeat reminder) · Shri Krishna NX and Beauty Palace</div>
+<div class="sub ver">Party Payment Reminder · v6 (neela/hara theme + 15 din timer + total baki/wada + Hindi WhatsApp + phone book + note) · Shri Krishna NX and Beauty Palace</div>
 </main>
 <script>
-const SHOP="Shri Krishna NX and Beauty Palace",$=id=>document.getElementById(id),F=["type","name","phone","amt","note","date","time","repeat"];
+const SHOP="Shri Krishna NX and Beauty Palace",$=id=>document.getElementById(id),F=["type","name","phone","amt","total","promise","note","date","time","repeat"];
 let items={},edit=null,ready=false,swReg=null,lastSaved=null,lastSavedId=null;
 let notified={};try{notified=JSON.parse(localStorage.getItem("payNotified"))||{}}catch(e){notified={}}
 const saveNotified=()=>{try{localStorage.setItem("payNotified",JSON.stringify(notified))}catch(e){}};
 const due=p=>new Date(p.date+"T"+p.time);
 const dueKey=p=>p.date+"|"+p.time+"|"+p.phone;
-const REP={daily:"Har roj",weekly:"Har hafte (weekly)",monthly:"Har mahine (monthly)"};
+const REP={daily:"Har roj",weekly:"Har hafte (weekly)","15days":"Har 15 din",monthly:"Har mahine (monthly)"};
 const repOf=p=>(p&&REP[p.repeat])?p.repeat:"none";
 const repLabel=p=>REP[repOf(p)]?("🔁 "+REP[repOf(p)]):"";
 function advanceDate(d,rep,anchorDay){
  const x=new Date(d);
  if(rep==="daily")x.setDate(x.getDate()+1);
  else if(rep==="weekly")x.setDate(x.getDate()+7);
+ else if(rep==="15days")x.setDate(x.getDate()+15);
  else if(rep==="monthly"){
   const day=anchorDay||x.getDate();
   x.setDate(1);x.setMonth(x.getMonth()+1);
@@ -144,7 +155,7 @@ function speak(p){
 function cal(p,id){
  const d=(p.date+"T"+p.time).replace(/[-:]/g,"")+"00",esc=t=>t.replace(/\\/g,"\\\\").replace(/[,;]/g,"\\$&").replace(/\n/g,"\\n");
  const uid="pay-"+(id||p.phone.replace(/\D/g,""))+"-"+p.phone.replace(/\D/g,"")+"@sknx";
- const v=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//SKNX//Payment//EN","BEGIN:VEVENT","UID:"+uid,"DTSTAMP:"+new Date().toISOString().replace(/[-:]|\.\d{3}/g,""),"DTSTART:"+d,...(repOf(p)!=="none"?["RRULE:FREQ="+repOf(p).toUpperCase()]:[]),"DURATION:PT15M","SUMMARY:"+esc(`Payment: ${p.name} ${rs(p.amt)} - Call ${p.phone}`),"DESCRIPTION:"+esc(text(p)),"BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:Payment","TRIGGER:PT0S","END:VALARM","END:VEVENT","END:VCALENDAR",""].join("\r\n");
+ const v=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//SKNX//Payment//EN","BEGIN:VEVENT","UID:"+uid,"DTSTAMP:"+new Date().toISOString().replace(/[-:]|\.\d{3}/g,""),"DTSTART:"+d,...(repOf(p)!=="none"?[(repOf(p)==="15days"?"RRULE:FREQ=DAILY;INTERVAL=15":"RRULE:FREQ="+repOf(p).toUpperCase())]:[]),"DURATION:PT15M","SUMMARY:"+esc(`Payment: ${p.name} ${rs(p.amt)} - Call ${p.phone}`),"DESCRIPTION:"+esc(text(p)),"BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:Payment","TRIGGER:PT0S","END:VALARM","END:VEVENT","END:VCALENDAR",""].join("\r\n");
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([v],{type:"text/calendar"}));a.download="payment-reminder.ics";a.click()}
 function el(tag,cls,t){const e=document.createElement(tag);if(cls)e.className=cls;if(t!==undefined)e.textContent=t;return e}
 function btn(t,fn,cls){const b=el("button",cls,t);b.type="button";b.onclick=()=>fn(b);return b}
@@ -207,21 +218,31 @@ $("testBtn").onclick=async()=>{
 
 const waNum=p=>{let d=String(p.phone||p).replace(/\D/g,"");if(d.length===10)d="91"+d;if(d.length===11&&d[0]==="0")d="91"+d.slice(1);return d};
 const waText=p=>p.type==="dena"
- ?`Namaste ${p.name} ji, Shri Krishna NX, Nandurbar se. Aapka payment ${rs(p.amt)} ${nice(p)} ko kar dunga. Dhanyavaad.${p.note?"\nNote: "+p.note:""}`
- :`Namaste ${p.name} ji, Shri Krishna NX, Nandurbar se payment ki yaad dila raha hu. Amount: ${rs(p.amt)}. Tarikh: ${nice(p)}. Kripya payment kar dijiye. Dhanyavaad.${p.note?"\nNote: "+p.note:""}`;
+ ?`नमस्ते ${p.name} जी, श्री कृष्णा NX, नंदुरबार से। आपका पेमेंट ${rs(p.amt)} ${nice(p)} को कर दूँगा।${p.total?"\nकुल बाकी: "+rs(p.total):""}${p.promise?"\nवादा किया था: "+rs(p.promise):""}${p.note?"\nनोट: "+p.note:""}\nधन्यवाद।`
+ :`नमस्ते ${p.name} जी, श्री कृष्णा NX, नंदुरबार से पेमेंट की याद दिला रहा हूँ।
+राशि: ${rs(p.amt)}
+तारीख़: ${nice(p)}${p.total?"\nकुल बाकी: "+rs(p.total):""}${p.promise?"\nआपने वादा किया था: "+rs(p.promise):""}${p.note?"\nनोट: "+p.note:""}\nकृपया पेमेंट कर दीजिए। धन्यवाद।`;
 const waLink=p=>"https://wa.me/"+waNum(p)+"?text="+encodeURIComponent(waText(p));
 function render(){
  if(!ready)return;
  const L=$("list");L.textContent="";
  const all=Object.entries(items).sort((a,b)=>due(a[1])-due(b[1]));
+ const pend=all.filter(([,p])=>!p.paid);
+ const sumT=t=>pend.filter(([,p])=>(p.type==="dena")===t).reduce((a,[,p])=>a+(Number(p.total)||Number(p.amt)||0),0);
+ const sumW=t=>pend.filter(([,p])=>(p.type==="dena")===t).reduce((a,[,p])=>a+(Number(p.promise)||0),0);
+ $("summary").innerHTML="";
+ const mk=(cls,label,t)=>{const d=el("div","sum "+cls);d.append(el("div","",label),el("div","big2",rs(sumT(t))),el("div","","Wada total: "+rs(sumW(t))));return d};
+ $("summary").append(mk("lena","🔵 Lena hai — total baki",false),mk("dena","🟢 Dena hai — total baki",true));
  if(!all.length){L.append(el("div","sub","Abhi koi payment nahi hai. Upar pehli party add karein."));return}
  const now=new Date();
  const g=[["Time ho gaya",p=>!p.paid&&due(p)<=now],["Aane wale",p=>!p.paid&&due(p)>now],["Ho gaya",p=>p.paid]];
  for(const [h,test] of g){const rows=all.filter(([,p])=>test(p));if(!rows.length)continue;
   L.append(el("h2","",h+" ("+rows.length+")"));
-  for(const [id,p] of rows){const c=el("div","item"),t=el("div","top");t.append(el("span","",p.name),el("span","amt",rs(p.amt)));
+  for(const [id,p] of rows){const c=el("div","item "+(p.type==="dena"?"dena":"lena")),t=el("div","top");t.append(el("span","",p.name),el("span","amt",rs(p.amt)));
    const late=!p.paid&&due(p)<=now;
    c.append(t,el("div","sub",(p.type==="dena"?"Dena hai":"Lena hai")+" · "+p.phone+(repLabel(p)?" · "+repLabel(p):"")),el("div",late?"late":p.paid?"done":"sub",nice(p)+(repLabel(p)?" · "+repLabel(p):"")));
+   c.append(el("div","", ""));c.lastChild.append(el("span","tag "+(p.type==="dena"?"dena":"lena"),p.type==="dena"?"🟢 Payment dena hai":"🔵 Payment lena hai"));
+   if(p.total||p.promise)c.append(el("div","sub",(p.total?"Total baki: "+rs(p.total):"")+(p.total&&p.promise?" · ":"")+(p.promise?"Wada kiya: "+rs(p.promise):"")));
    if(p.note)c.append(el("div","sub","📝 "+p.note));
    const r=el("div","row");
    if(!p.paid){const k=link("📞 Call karein: "+p.phone,tel(p),"p bigcall");k.target="_self";r.append(k,
@@ -250,7 +271,7 @@ function render(){
         $("calBanner").hidden=false;
       }
     }),
-    btn("Edit",()=>{edit=id;F.forEach(k=>$(k).value=k==="repeat"?repOf(p):p[k]);$("save").textContent="Update karein";$("cancel").hidden=false;$("f").scrollIntoView()}),
+    btn("Edit",()=>{edit=id;F.forEach(k=>$(k).value=k==="repeat"?repOf(p):(p[k]??""));$("save").textContent="Update karein";$("cancel").hidden=false;$("f").scrollIntoView()}),
     btn("Delete",async b=>{if(b.dataset.s){delete notified[id];saveNotified();await put(id,null)}else{b.dataset.s=1;b.textContent="Pakka delete?"}}));
    c.append(r);L.append(c)}
  }
@@ -304,7 +325,7 @@ $("restoreFile").onchange=async e=>{
   const clean={};
   for(const [id,p] of Object.entries(src)){
    if(p&&p.name&&p.phone&&p.amt&&p.date&&p.time)
-    clean[id]={type:p.type==="dena"?"dena":"lena",name:String(p.name),phone:String(p.phone),amt:p.amt,date:p.date,time:p.time,paid:!!p.paid,repeat:repOf(p),note:p.note?String(p.note):""};
+    clean[id]={type:p.type==="dena"?"dena":"lena",name:String(p.name),phone:String(p.phone),amt:p.amt,date:p.date,time:p.time,paid:!!p.paid,repeat:repOf(p),note:p.note?String(p.note):"",total:p.total||"",promise:p.promise||""};
     if(clean[id].repeat==="monthly"&&Number(p.anchorDay))clean[id].anchorDay=Number(p.anchorDay);
   }
   if(!Object.keys(clean).length)throw new Error("empty");
