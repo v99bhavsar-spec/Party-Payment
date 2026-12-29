@@ -15,7 +15,7 @@ main{max-width:520px;margin:auto;padding-block:20px;padding-left:max(16px,env(sa
 h1{margin:0;font-size:22px}h2{margin:8px 0 0;font-size:15px;color:var(--mut)}
 form,.item,.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:10px;min-width:0}
 label{display:grid;gap:4px;font-size:13px;color:var(--mut);min-width:0}
-input,select{font:inherit;font-size:16px;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);min-width:0;width:100%;box-sizing:border-box}
+input,select,textarea{font:inherit;font-size:16px;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);min-width:0;width:100%;box-sizing:border-box}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 button,a.b{font:inherit;font-size:14px;padding:9px 12px;border-radius:8px;border:1px solid var(--acc);background:none;color:var(--acc);text-decoration:none;cursor:pointer;text-align:center}
 .p{background:var(--acc)!important;color:var(--on)!important}
@@ -66,9 +66,12 @@ details ol{margin:8px 0;padding-left:22px;display:grid;gap:6px}
 </div>
 <form id="f">
 <label>Type<select id="type"><option value="dena">Mujhe payment karna hai</option><option value="lena">Party se payment lena hai</option></select></label>
+<button type="button" class="big" id="pickContact">📇 Phone book se party chuno (naam + number)</button>
+<div class="sub" id="pickMsg" role="status"></div>
 <label>Party ka naam<input id="name" required></label>
 <label>Contact number<input id="phone" type="tel" inputmode="numeric" required></label>
 <label>Payment amount (₹)<input id="amt" type="number" min="1" step="any" required></label>
+<label>Narration / Note (kuch likhna ho to yahan likho)<textarea id="note" rows="2" placeholder="Jaise: 15 din ka udhaar, cheque number, bill number..."></textarea></label>
 <div class="two"><label>Tarikh<input id="date" type="date" required></label><label>Time<input id="time" type="time" required></label></div>
 <label>Reminder repeat<select id="repeat"><option value="none">Ek baar (repeat nahi)</option><option value="daily">Har roj</option><option value="weekly">Har hafte (weekly)</option><option value="monthly">Har mahine (monthly)</option></select></label>
 <div class="row"><button class="p" id="save">Save karein</button><button type="button" id="cancel" hidden>Cancel</button></div>
@@ -89,10 +92,10 @@ details ol{margin:8px 0;padding-left:22px;display:grid;gap:6px}
 <input type="file" id="restoreFile" accept=".json,application/json" hidden>
 <div id="bmsg" class="sub" role="status"></div>
 </section>
-<div class="sub ver">Party Payment Reminder · v3 (notification + Call button + repeat reminder) · Shri Krishna NX and Beauty Palace</div>
+<div class="sub ver">Party Payment Reminder · v5 (phone book + WhatsApp message + narration/note + notification + Call button + repeat reminder) · Shri Krishna NX and Beauty Palace</div>
 </main>
 <script>
-const SHOP="Shri Krishna NX and Beauty Palace",$=id=>document.getElementById(id),F=["type","name","phone","amt","date","time","repeat"];
+const SHOP="Shri Krishna NX and Beauty Palace",$=id=>document.getElementById(id),F=["type","name","phone","amt","note","date","time","repeat"];
 let items={},edit=null,ready=false,swReg=null,lastSaved=null,lastSavedId=null;
 let notified={};try{notified=JSON.parse(localStorage.getItem("payNotified"))||{}}catch(e){notified={}}
 const saveNotified=()=>{try{localStorage.setItem("payNotified",JSON.stringify(notified))}catch(e){}};
@@ -201,6 +204,12 @@ $("testBtn").onclick=async()=>{
  const ok=await showNotif("🔔 Test: "+p.name+" — "+rs(p.amt),notifOpts("test",p));
  notifStatus(ok?"✓ Test notification bhej diya — upar dekho, Call button ke saath aaya hoga.":"✕ Test nahi gaya, dobara try karo.");
 };
+
+const waNum=p=>{let d=String(p.phone||p).replace(/\D/g,"");if(d.length===10)d="91"+d;if(d.length===11&&d[0]==="0")d="91"+d.slice(1);return d};
+const waText=p=>p.type==="dena"
+ ?`Namaste ${p.name} ji, Shri Krishna NX, Nandurbar se. Aapka payment ${rs(p.amt)} ${nice(p)} ko kar dunga. Dhanyavaad.${p.note?"\nNote: "+p.note:""}`
+ :`Namaste ${p.name} ji, Shri Krishna NX, Nandurbar se payment ki yaad dila raha hu. Amount: ${rs(p.amt)}. Tarikh: ${nice(p)}. Kripya payment kar dijiye. Dhanyavaad.${p.note?"\nNote: "+p.note:""}`;
+const waLink=p=>"https://wa.me/"+waNum(p)+"?text="+encodeURIComponent(waText(p));
 function render(){
  if(!ready)return;
  const L=$("list");L.textContent="";
@@ -213,8 +222,10 @@ function render(){
   for(const [id,p] of rows){const c=el("div","item"),t=el("div","top");t.append(el("span","",p.name),el("span","amt",rs(p.amt)));
    const late=!p.paid&&due(p)<=now;
    c.append(t,el("div","sub",(p.type==="dena"?"Dena hai":"Lena hai")+" · "+p.phone+(repLabel(p)?" · "+repLabel(p):"")),el("div",late?"late":p.paid?"done":"sub",nice(p)+(repLabel(p)?" · "+repLabel(p):"")));
+   if(p.note)c.append(el("div","sub","📝 "+p.note));
    const r=el("div","row");
    if(!p.paid){const k=link("📞 Call karein: "+p.phone,tel(p),"p bigcall");k.target="_self";r.append(k,
+    link("💬 WhatsApp par message bhejo",waLink(p),"p bigcall"),
     btn("📅 Calendar reminder (lock screen)",()=>cal(p,id)),
     btn("Message sunayein",()=>speak(p)))}
    r.append(btn("Number copy",x=>navigator.clipboard.writeText(p.phone).then(()=>x.textContent="Copied",()=>x.textContent=p.phone)),
@@ -293,7 +304,7 @@ $("restoreFile").onchange=async e=>{
   const clean={};
   for(const [id,p] of Object.entries(src)){
    if(p&&p.name&&p.phone&&p.amt&&p.date&&p.time)
-    clean[id]={type:p.type==="dena"?"dena":"lena",name:String(p.name),phone:String(p.phone),amt:p.amt,date:p.date,time:p.time,paid:!!p.paid,repeat:repOf(p)};
+    clean[id]={type:p.type==="dena"?"dena":"lena",name:String(p.name),phone:String(p.phone),amt:p.amt,date:p.date,time:p.time,paid:!!p.paid,repeat:repOf(p),note:p.note?String(p.note):""};
     if(clean[id].repeat==="monthly"&&Number(p.anchorDay))clean[id].anchorDay=Number(p.anchorDay);
   }
   if(!Object.keys(clean).length)throw new Error("empty");
@@ -321,5 +332,21 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
 }
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){render();notifStatus();checkDue()}});
 setInterval(()=>{render();checkDue()},20000);
+
+$("pickContact").onclick=async()=>{
+ const m=$("pickMsg");
+ if(!("contacts" in navigator)||!("ContactsManager" in window)){
+  m.textContent="✕ Is iPhone/browser me phone book kholne ki suvidha nahi hai. Party ka naam aur number neeche haath se likh do — ek baar save ho gaya to list me rahega.";
+  m.className="bad";return}
+ try{
+  const c=await navigator.contacts.select(["name","tel"],{multiple:false});
+  if(!c||!c.length){m.textContent="Koi party nahi chuni.";m.className="sub";return}
+  const nm=(c[0].name&&c[0].name[0])||"",tl=(c[0].tel&&c[0].tel[0])||"";
+  if(nm)$("name").value=nm;
+  if(tl)$("phone").value=String(tl).replace(/[^\d+]/g,"");
+  m.textContent="✓ Phone book se naam aur number aa gaya. Amount, tarikh aur time bhar kar Save karo.";
+  m.className="ok";$("amt").focus();
+ }catch(e){m.textContent="✕ Phone book nahi khula. Naam aur number haath se likh do.";m.className="bad"}
+};
 </script>
 </body></html>
