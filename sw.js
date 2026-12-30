@@ -1,4 +1,4 @@
-const C = "pay-v6";
+const C = "pay-v10";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", e => {

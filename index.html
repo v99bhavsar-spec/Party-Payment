@@ -43,8 +43,18 @@ details ol{margin:8px 0;padding-left:22px;display:grid;gap:6px}
 .sum{border-radius:10px;padding:12px;color:#fff;font-weight:700}
 .sum.lena{background:#1e6fd9}.sum.dena{background:#1d9e57}
 .sum .big2{font-size:20px}
+body{border-top:10px solid var(--acc);transition:border-color .25s}
+body.theme-lena{--acc:#1e6fd9}
+body.theme-dena{--acc:#1d9e57}
+form{border-left:10px solid var(--acc);transition:border-color .25s}
+#name{text-transform:uppercase;font-weight:700}
 </style>
-<style>body{margin:0}[hidden]{display:none!important}</style></head><body>
+<style>body{margin:0}[hidden]{display:none!important}body{border-top:10px solid var(--acc);transition:border-color .25s}
+body.theme-lena{--acc:#1e6fd9}
+body.theme-dena{--acc:#1d9e57}
+form{border-left:10px solid var(--acc);transition:border-color .25s}
+#name{text-transform:uppercase;font-weight:700}
+</style></head><body>
 <main>
 <h1>Party Payment Reminder</h1>
 <section class="panel" id="npanel">
@@ -76,13 +86,14 @@ details ol{margin:8px 0;padding-left:22px;display:grid;gap:6px}
 <label>Type<select id="type"><option value="dena">Mujhe payment karna hai</option><option value="lena">Party se payment lena hai</option></select></label>
 <button type="button" class="big" id="pickContact">📇 Phone book se party chuno (naam + number)</button>
 <div class="sub" id="pickMsg" role="status"></div>
-<label>Party ka naam<input id="name" required></label>
+<label>Party ka naam<div style="display:flex;gap:8px"><input id="name" required style="flex:1"><button type="button" id="micName" style="flex:0 0 auto;font-size:20px;padding:8px 14px" title="Bolkar naam likho">🎤</button></div></label><div id="micMsg" class="sub" role="status"></div>
 <label>Contact number<input id="phone" type="tel" inputmode="numeric" required></label>
 <label>Payment amount (₹)<input id="amt" type="number" min="1" step="any" required></label>
 <div class="two"><label>Party par total kitna baki hai (₹)<input id="total" type="number" min="0" step="any" placeholder="Jaise 50000"></label><label>Kitne ka wada kiya hai (₹)<input id="promise" type="number" min="0" step="any" placeholder="Jaise 5000"></label></div>
 <label>Narration / Note (kuch likhna ho to yahan likho)<textarea id="note" rows="2" placeholder="Jaise: 15 din ka udhaar, cheque number, bill number..."></textarea></label>
 <div class="two"><label>Tarikh<input id="date" type="date" required></label><label>Time<input id="time" type="time" required></label></div>
 <label>Reminder repeat<select id="repeat"><option value="none">Ek baar (repeat nahi)</option><option value="daily">Har roj</option><option value="weekly">Har hafte (weekly)</option><option value="15days">Har 15 din</option><option value="monthly">Har mahine (monthly)</option></select></label>
+<label style="display:flex;gap:8px;align-items:center;font-size:15px;color:var(--fg)"><input type="checkbox" id="autoCal" checked style="width:22px;height:22px">📅 Save karte hi calendar reminder auto lage (lock screen par aayega)</label>
 <div class="row"><button class="p" id="save">Save karein</button><button type="button" id="cancel" hidden>Cancel</button></div>
 <div id="msg" class="sub" role="status"></div>
 </form>
@@ -101,8 +112,14 @@ details ol{margin:8px 0;padding-left:22px;display:grid;gap:6px}
 <button type="button" class="big" id="restoreBtn">⬆️ Backup file se Restore karo</button>
 <input type="file" id="restoreFile" accept=".json,application/json" hidden>
 <div id="bmsg" class="sub" role="status"></div>
+<h2>☁️ Google Drive backup (auto)</h2>
+<div class="sub">Drive setup ke baad har party apne aap tumhare Google Drive par save hogi. Browser clear ho jaye to app kholte hi data Drive se wapas aa jayega.</div>
+<label>Drive setup link (Code.gs deploy karke jo link mile)<input id="driveUrl" placeholder="https://script.google.com/macros/s/.../exec"></label>
+<button type="button" class="p big" id="driveSave">☁️ Drive connect karo aur abhi backup bhejo</button>
+<button type="button" class="big" id="drivePull">⬇️ Drive se data wapas lao</button>
+<div id="dmsg" class="sub" role="status"></div>
 </section>
-<div class="sub ver">Party Payment Reminder · v6 (neela/hara theme + 15 din timer + total baki/wada + Hindi WhatsApp + phone book + note) · Shri Krishna NX and Beauty Palace</div>
+<div class="sub ver">Party Payment Reminder · v10 (mic se naam bolo + poora page blue/green theme, naam CAPITAL, auto calendar reminder + Google Drive auto backup + neela/hara theme + 15 din timer + total baki/wada + Hindi WhatsApp + phone book + note) · Shri Krishna NX and Beauty Palace</div>
 </main>
 <script>
 const SHOP="Shri Krishna NX and Beauty Palace",$=id=>document.getElementById(id),F=["type","name","phone","amt","total","promise","note","date","time","repeat"];
@@ -276,11 +293,37 @@ function render(){
    c.append(r);L.append(c)}
  }
 }
+
+const driveUrl=()=>{try{return localStorage.getItem("payDriveUrl")||""}catch(e){return""}};
+async function drivePush(){
+ const u=driveUrl();if(!u)return;
+ try{
+  const ts=Date.now();
+  const r=await fetch(u,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({app:"party-payment-reminder",ts:ts,items:items})});
+  const j=await r.json();
+  if(j&&j.ok){localStorage.setItem("payDriveTs",String(ts));$("dmsg").textContent="✓ Google Drive par backup save ho gaya — "+Object.keys(items).length+" party.";$("dmsg").className="ok"}
+  else throw new Error("bad");
+ }catch(e){$("dmsg").textContent="✕ Drive par backup nahi gaya. Internet ya Drive link check karo. Data mobile par safe hai.";$("dmsg").className="bad"}
+}
+async function drivePull(manual){
+ const u=driveUrl();if(!u){if(manual){$("dmsg").textContent="Pehle Drive setup link daalkar connect karo.";$("dmsg").className="bad"}return}
+ try{
+  const r=await fetch(u);const j=await r.json();
+  if(!j||!j.items||typeof j.items!=="object")throw new Error("bad");
+  const localTs=Number(localStorage.getItem("payDriveTs")||0);
+  if(!manual&&j.ts&&j.ts<=localTs&&Object.keys(items).length)return;
+  if(!Object.keys(j.items).length&&Object.keys(items).length){if(manual){$("dmsg").textContent="Drive par abhi koi party nahi hai. Pehle backup bhejo.";$("dmsg").className="bad"}return}
+  items=j.items;localStorage.setItem("pay",JSON.stringify(items));
+  if(j.ts)localStorage.setItem("payDriveTs",String(j.ts));
+  render();checkDue();
+  $("dmsg").textContent="✓ Google Drive se data wapas aa gaya — "+Object.keys(items).length+" party.";$("dmsg").className="ok";
+ }catch(e){if(manual){$("dmsg").textContent="✕ Drive se data nahi aaya. Internet ya Drive link check karo.";$("dmsg").className="bad"}}
+}
 async function put(id,p){
  try{
   p?items[id]=p:delete items[id];
   localStorage.setItem("pay",JSON.stringify(items));
-  $("msg").textContent="";render();return true;
+  $("msg").textContent="";render();drivePush();return true;
  }catch(e){$("msg").textContent="✕ Save nahi hua. Phone me jagah check karke dobara try karein.";return false}
 }
 function reset(){edit=null;$("f").reset();$("save").textContent="Save karein";$("cancel").hidden=true}
@@ -289,6 +332,7 @@ $("f").onsubmit=async e=>{e.preventDefault();
  if(!ready){$("msg").textContent="Ek second, data load ho raha hai.";return}
  const wasEdit=edit,old=wasEdit?items[wasEdit]:null;
  const p={paid:old?old.paid:false};F.forEach(k=>p[k]=$(k).value.trim());
+ p.name=(p.name||"").toUpperCase();
  p.repeat=repOf(p);
  if(p.repeat==="monthly")p.anchorDay=Number(p.date.slice(8,10))||undefined;
  if(p.phone.replace(/\D/g,"").length<10){$("msg").textContent="Contact number kam se kam 10 digit ka likhein.";return}
@@ -302,6 +346,7 @@ $("f").onsubmit=async e=>{e.preventDefault();
   $("calBannerText").textContent="✓ "+p.name+" ("+rs(p.amt)+") save ho gaya. App band ho tab bhi lock screen par reminder chahiye to Calendar me add karo:";
   $("calBanner").hidden=false;
   checkDue();
+  if($("autoCal").checked){$("msg").textContent="✓ Save ho gaya — "+p.name+" "+rs(p.amt)+". Calendar reminder khul raha hai, wahan Add/Save dabा do.";setTimeout(()=>cal(p,id),400)}
  }
  $("save").disabled=false;
 };
@@ -339,7 +384,7 @@ $("restoreFile").onchange=async e=>{
 (function local(){
  try{items=JSON.parse(localStorage.getItem("pay"))||{}}catch(e){items={}}
  ready=true;
- $("msg").textContent="Data sirf isi phone me save hota hai — database mobile par hi hai, cloud par nahi.";
+ $("msg").textContent="Data is phone me save hota hai. Neeche Google Drive setup kar do to backup Drive par bhi jayega.";
  render();notifStatus();
  const q=new URLSearchParams(location.search),call=q.get("call");
  if(call)showCallBanner(call,q.get("name")||"");
@@ -354,6 +399,34 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){render();notifStatus();checkDue()}});
 setInterval(()=>{render();checkDue()},20000);
 
+
+$("driveUrl").value=driveUrl();
+$("driveSave").onclick=async()=>{
+ const u=$("driveUrl").value.trim();
+ if(!u.startsWith("https://script.google.com/")){$("dmsg").textContent="✕ Sahi Drive link daalo — wo script.google.com se shuru hota hai.";$("dmsg").className="bad";return}
+ localStorage.setItem("payDriveUrl",u);
+ $("dmsg").textContent="⏳ Drive par backup ja raha hai…";$("dmsg").className="sub";
+ await drivePush();
+};
+$("drivePull").onclick=()=>drivePull(true);
+if(driveUrl())drivePull(false);
+function applyTheme(){const t=$("type").value;document.body.className=t==="dena"?"theme-dena":"theme-lena"}
+$("type").addEventListener("change",applyTheme);applyTheme();
+$("name").addEventListener("input",e=>{const v=e.target.value.toUpperCase();if(v!==e.target.value)e.target.value=v});
+
+$("micName").onclick=()=>{
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition,m=$("micMsg");
+ if(!SR){m.textContent="✕ Is browser me mic se naam likhne ki suvidha nahi hai. Naam haath se likh do.";return}
+ const r=new SR();r.lang="hi-IN";r.interimResults=false;r.maxAlternatives=1;
+ m.textContent="🎤 Sun rahi hoon… party ka naam bolo.";
+ r.onresult=e=>{
+  const t=(e.results[0][0].transcript||"").trim().toUpperCase();
+  if(t){$("name").value=t;m.textContent="✓ Naam likh gaya: "+t}
+ };
+ r.onerror=()=>{m.textContent="✕ Mic se naam nahi aaya. Mic permission Allow karke dobara try karo, ya naam haath se likh do."};
+ r.onend=()=>{if(m.textContent.startsWith("🎤"))m.textContent=""};
+ try{r.start()}catch(e){m.textContent="✕ Mic shuru nahi hua. Dobara dabao."}
+};
 $("pickContact").onclick=async()=>{
  const m=$("pickMsg");
  if(!("contacts" in navigator)||!("ContactsManager" in window)){
